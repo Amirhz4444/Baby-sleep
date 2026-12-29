@@ -45,29 +45,39 @@ class LullabyAudioPlayer {
     ): Result<Unit> = runCatching {
         releasePlayerOnly()
 
-        val player = MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
-            )
-            setDataSource(audioFile.absolutePath)
-            isLooping = if (isPreview) false else loop
-            setVolume(1f, 1f)
-            prepare()
-            setOnCompletionListener {
-                if (!it.isLooping) {
-                    _state.value = _state.value.copy(
-                        isPlaying = false,
-                        currentPositionMs = 0L,
-                        isPreviewPlaying = false,
-                        previewVoiceId = null,
-                    )
-                    progressJob?.cancel()
+        val player = MediaPlayer()
+        try {
+            player.apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                setDataSource(audioFile.absolutePath)
+                isLooping = if (isPreview) false else loop
+                setVolume(1f, 1f)
+                prepare()
+                setOnCompletionListener {
+                    if (!it.isLooping) {
+                        _state.value = _state.value.copy(
+                            isPlaying = false,
+                            currentPositionMs = 0L,
+                            isPreviewPlaying = false,
+                            previewVoiceId = null,
+                        )
+                        progressJob?.cancel()
+                    }
                 }
+                setOnErrorListener { _, _, _ ->
+                    stop()
+                    true
+                }
+                start()
             }
-            start()
+        } catch (e: Exception) {
+            runCatching { player.release() }
+            throw e
         }
 
         mediaPlayer = player
@@ -114,7 +124,7 @@ class LullabyAudioPlayer {
     fun setLooping(enabled: Boolean) {
         _state.value = _state.value.copy(isLooping = enabled)
         if (!_state.value.isPreviewPlaying) {
-            mediaPlayer?.isLooping = enabled
+            runCatching { mediaPlayer?.isLooping = enabled }
         }
     }
 
@@ -123,7 +133,7 @@ class LullabyAudioPlayer {
         sleepJob = null
 
         if (minutes == null || minutes <= 0) {
-            mediaPlayer?.setVolume(1f, 1f)
+            runCatching { mediaPlayer?.setVolume(1f, 1f) }
             _state.value = _state.value.copy(
                 sleepTimerMinutes = null,
                 sleepRemainingMs = 0L,
@@ -151,7 +161,7 @@ class LullabyAudioPlayer {
 
                 if (remaining == 0L) {
                     runCatching { mediaPlayer?.pause() }
-                    mediaPlayer?.setVolume(1f, 1f)
+                    runCatching { mediaPlayer?.setVolume(1f, 1f) }
                     _state.value = _state.value.copy(
                         isPlaying = false,
                         sleepTimerMinutes = null,
