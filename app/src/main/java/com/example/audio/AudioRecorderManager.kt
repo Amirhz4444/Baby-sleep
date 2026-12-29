@@ -58,7 +58,7 @@ class AudioRecorderManager(private val context: Context) {
             setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             setAudioSamplingRate(44_100)
-            setAudioEncodingBitRate(96_000)
+            setAudioEncodingBitRate(192_000) // کیفیت بالاتر برای شبیه‌سازی دقیق‌تر صدا
             setOutputFile(file.absolutePath)
             prepare()
             start()
@@ -96,6 +96,9 @@ class AudioRecorderManager(private val context: Context) {
             true
         }.getOrDefault(false)
 
+        // جلوگیری از پاک شدن فایل معتبر در فراخوانی‌های بعدی
+        outputFile = null
+        startedAtMs = 0L
         stopRecordingQuietly()
 
         return if (stoppedCleanly && file != null && file.exists() && file.length() > 0L) {
@@ -108,6 +111,8 @@ class AudioRecorderManager(private val context: Context) {
 
     fun cancelRecording() {
         val file = outputFile
+        outputFile = null
+        startedAtMs = 0L
         stopRecordingQuietly()
         file?.delete()
     }
@@ -123,7 +128,11 @@ class AudioRecorderManager(private val context: Context) {
     }
 
     fun release() {
-        cancelRecording()
+        if (_isRecording.value) {
+            cancelRecording()
+        } else {
+            stopRecordingQuietly()
+        }
         scope.cancel()
     }
 }
