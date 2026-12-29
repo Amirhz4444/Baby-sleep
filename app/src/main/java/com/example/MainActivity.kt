@@ -42,6 +42,8 @@ import com.example.audio.LullabyAudioPlayer
 import com.example.data.local.AppDatabase
 import com.example.data.repository.LullabyRepository
 import com.example.data.service.MockVoiceService
+import com.example.data.service.ElevenLabsVoiceService
+import com.example.data.service.VoiceService
 import com.example.ui.components.StarryNightBackground
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PlayerScreen
@@ -68,7 +70,12 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getInstance(applicationContext)
         // Swap MockVoiceService with ElevenLabsVoiceService when ready to connect a live API key.
-        val voiceService = MockVoiceService(applicationContext)
+                val apiKey = BuildConfig.ELEVENLABS_API_KEY
+        val voiceService: VoiceService = if (apiKey.isNotBlank()) {
+            ElevenLabsVoiceService(applicationContext, apiKey)
+        } else {
+            MockVoiceService(applicationContext)
+        }
         val repository = LullabyRepository(
             context = applicationContext,
             voiceDao = database.voiceProfileDao(),
