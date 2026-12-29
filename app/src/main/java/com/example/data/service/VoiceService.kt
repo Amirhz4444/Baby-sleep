@@ -5,12 +5,17 @@ import com.example.audio.LullabyMelodyGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
-/**
- * Result returned after cloning a voice sample via [VoiceService.cloneVoice].
- */
 data class VoiceCloneResult(
     val voiceId: String,
     val name: String,
@@ -19,9 +24,6 @@ data class VoiceCloneResult(
     val sampleFilePath: String?,
 )
 
-/**
- * Result returned after synthesizing a lullaby via [VoiceService.generateLullaby].
- */
 data class GeneratedLullabyResult(
     val audioFile: File,
     val usedRecordedSample: Boolean,
@@ -30,18 +32,6 @@ data class GeneratedLullabyResult(
     val isSimulated: Boolean,
 )
 
-/**
- * Modular voice cloning & TTS service boundary.
- *
- * To integrate a real provider such as ElevenLabs later:
- * 1. Add your key in AI Studio Secrets (exposed via `BuildConfig.ELEVENLABS_API_KEY`).
- * 2. Create `ElevenLabsVoiceService : VoiceService` using Retrofit/OkHttp:
- *    - `cloneVoice` -> `POST https://api.elevenlabs.io/v1/voices/add`
- *      (multipart form: `name`, `files`, header `xi-api-key`).
- *    - `generateLullaby` -> `POST https://api.elevenlabs.io/v1/text-to-speech/{voiceId}`
- *      (JSON body: `text`, `model_id: "eleven_multilingual_v2"`, `voice_settings`).
- * 3. Swap `MockVoiceService` with `ElevenLabsVoiceService` in `MainActivity`.
- */
 interface VoiceService {
     suspend fun cloneVoice(
         audioFile: File?,
@@ -58,12 +48,127 @@ interface VoiceService {
 }
 
 /**
- * Mock implementation of [VoiceService] for testing the complete end-to-end UX
- * without requiring an external API key yet.
- *
- * Generates gentle, locally synthesized soothing lullaby melodies tuned subtly
- * to the selected voice's warmth/pitch profile.
+ * سرویس واقعی شبیه‌سازی صدا و تولید لالایی فارسی با ElevenLabs
  */
+class ElevenLabsVoiceService(
+    private val context: Context,
+    private val apiKey: String,
+) : VoiceService {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    override suspend fun cloneVoice(
+        audioFile: File?,
+        name: String,
+        roleLabel: String,
+    ): Result<VoiceCloneResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(apiKey.isNotBlank()) { "کلید API سایت ElevenLabs تنظیم نشده است." }
+            val cleanName = name.trim()
+            require(cleanName.isNotEmpty()) { "لطفاً نامی برای صدا وارد کنید." }
+            require(audioFile != null && audioFile.exists() && audioFile.length() > 0L) {
+                "فایل صوتی معتبری برای شبیه‌سازی پیدا نشد."
+            }
+
+            val mediaType = when (audioFile.extension.lowercase()) {
+                "mp3" -> "audio/mpeg"
+                "wav" -> "audio/wav"
+                else -> "audio/mp4"
+            }.toMediaType()
+
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("name", "$cleanName ($roleLabel)")
+                .addFormDataPart("description", "صدای شبیه‌سازی شده برای لالایی کودک")
+                .addFormDataPart("files", audioFile.name, audioFile.asRequestBody(mediaType))
+                .build()
+
+            val request = Request.Builder()
+                .url("https://api.elevenlabs.io/v1/voices/add")
+                .addHeader("xi-api-key", apiKey)
+                .post(requestBody)
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    error("خطا در شبیه‌سازی صدا (${response.code}): $bodyStr")
+                }
+
+                val voiceId = JSONObject(bodyStr).getString("voice_id")
+
+                VoiceCloneResult(
+                    voiceId = voiceId,
+                    name = cleanName,
+                    provider = "elevenlabs",
+                    pitchFactor = 1.0f,
+                    sampleFilePath = audioFile.absolutePath,
+                )
+            }
+        }
+    }
+
+    override suspend fun generateLullaby(
+        voiceId: String,
+        text: String,
+        melodySeed: Int,
+        pitchFactor: Float,
+    ): Result<GeneratedLullabyResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(apiKey.isNotBlank()) { "کلید API سایت ElevenLabs تنظیم نشده است." }
+            require(text.isNotBlank()) { "متن لالایی خالی است." }
+
+            val cacheDir = File(context.cacheDir, "generated_lullabies").apply { mkdirs() }
+            val safeKey = "el_${voiceId}_${text.hashCode()}"
+            val outputFile = File(cacheDir, "$safeKey.mp3")
+
+            // اگر قبلاً همین لالایی با همین صدا ساخته شده، دوباره از اعتبار API کم نشود
+            if (!outputFile.exists() || outputFile.length() == 0L) {
+                val jsonBody = JSONObject().apply {
+                    put("text", text)
+                    put("model_id", "eleven_multilingual_v2")
+                    put("voice_settings", JSONObject().apply {
+                        put("stability", 0.55)
+                        put("similarity_boost", 0.85)
+                        put("style", 0.35)
+                        put("use_speaker_boost", true)
+                    })
+                }.toString()
+
+                val request = Request.Builder()
+                    .url("https://api.elevenlabs.io/v1/text-to-speech/$voiceId")
+                    .addHeader("xi-api-key", apiKey)
+                    .addHeader("Accept", "audio/mpeg")
+                    .post(jsonBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val err = response.body?.string().orEmpty()
+                        error("خطا در ساخت لالایی (${response.code}): $err")
+                    }
+
+                    val audioBytes = response.body?.bytes()
+                        ?: error("فایل صوتی از سرور دریافت نشد.")
+                    outputFile.writeBytes(audioBytes)
+                }
+            }
+
+            GeneratedLullabyResult(
+                audioFile = outputFile,
+                usedRecordedSample = true,
+                voiceId = voiceId,
+                provider = "elevenlabs",
+                isSimulated = false,
+            )
+        }
+    }
+}
+
 class MockVoiceService(
     private val context: Context,
 ) : VoiceService {
@@ -77,7 +182,6 @@ class MockVoiceService(
             val cleanName = name.trim()
             require(cleanName.isNotEmpty()) { "لطفاً نامی برای صدا وارد کنید." }
 
-            // Simulate cloud voice-cloning latency
             delay(1_100L)
 
             val pitch = when {
@@ -106,7 +210,6 @@ class MockVoiceService(
         runCatching {
             require(text.isNotBlank()) { "متن لالایی خالی است." }
 
-            // Simulate TTS generation latency so the user feels the real workflow
             delay(950L)
 
             val cacheDir = File(context.cacheDir, "generated_lullabies").apply { mkdirs() }
