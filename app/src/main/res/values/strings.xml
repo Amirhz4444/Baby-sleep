@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">آوای لالایی</string>
+    <string name="app_subtitle">لالایی با صدای گرم مادر و مادربزرگ</string>
+
+    <!-- Navigation -->
+    <string name="nav_player">پخش‌کننده</string>
+    <string name="nav_voices">صداهای من</string>
+    <string name="nav_library">لالایی‌ها</string>
+
+    <!-- Player Screen -->
+    <string name="player_greeting">شب بخیر عزیزکم</string>
+    <string name="player_section_voice">انتخاب صدا</string>
+    <string name="player_section_lullaby">انتخاب لالایی</string>
+    <string name="btn_generate_and_play">ساخت و پخش لالایی</string>
+    <string name="btn_generating">در حال آماده‌سازی صدا...</string>
+    <string name="btn_play">پخش</string>
+    <string name="btn_pause">توقف</string>
+    <string name="btn_loop">تکرار مداوم</string>
+    <string name="btn_timer">تایمر خواب</string>
+    <string name="timer_off">خاموش</string>
+    <string name="timer_15">۱۵ دقیقه</string>
+    <string name="timer_30">۳۰ دقیقه</string>
+    <string name="timer_60">۶۰ دقیقه</string>
+    <string name="timer_remaining_prefix">خاموشی تا </string>
+    <string name="now_playing_label">در حال پخش</string>
+    <string name="ready_to_play_label">آماده پخش</string>
+    <string name="lyrics_heading">متن لالایی</string>
+    <string name="empty_voices_hint">برای شروع، صدای مامان یا مامان‌بزرگ را ضبط کنید یا از لیست نمونه استفاده کنید.</string>
+    <string name="mock_mode_badge">حالت آزمایشی شبیه‌سازی صدا</string>
+    <string name="playing_audio_source_note">پخش با نوای آرامش‌بخش لالایی (شبیه‌سازی‌شده)</string>
+    <string name="playing_recorded_note">در حال پخش با نمونه صدای ثبت‌شده</string>
+    <string name="cd_moon_art">تصویر ماه و ستاره شبانه</string>
+    <string name="cd_play_pause">پخش یا توقف لالایی</string>
+    <string name="cd_loop">روشن یا خاموش کردن تکرار مداوم</string>
+    <string name="cd_timer">تنظیم تایمر خواب</string>
+    <string name="cd_select_voice">انتخاب این صدا</string>
+    <string name="cd_select_lullaby">انتخاب این لالایی</string>
+    <string name="cd_delete_item">حذف مورد</string>
+    <string name="cd_preview_voice">شنیدن نمونه صدا</string>
+
+    <!-- Voices Screen -->
+    <string name="voices_title">صداهای من</string>
+    <string name="voices_subtitle">صدای مادر یا مادربزرگ را ضبط کنید تا لالایی‌ها با گرمای صدای آن‌ها پخش شود</string>
+    <string name="btn_record_voice">ضبط صدا با میکروفون</string>
+    <string name="btn_stop_recording">پایان ضبط</string>
+    <string name="btn_upload_audio">آپلود فایل صوتی (MP3/WAV)</string>
+    <string name="sample_script_title">متن پیشنهادی برای خواندن هنگام ضبط</string>
+    <string name="sample_script_body">لالا لالا، عزیز دل من. شب شده و ستاره‌ها توی آسمون می‌درخشن. چشم‌های قشنگت رو ببند و با خیال راحت بخواب. من همیشه کنارت هستم، دوستت دارم، شب بخیر.</string>
+    <string name="sample_script_tip">لطفاً در یک اتاق آرام، با صدای نرم و شمرده ۱۰ تا ۳۰ ثانیه صحبت کنید.</string>
+    <string name="dialog_name_voice_title">نام‌گذاری پروفایل صدا</string>
+    <string name="voice_name_label">نام صدا</string>
+    <string name="voice_name_placeholder">مثلاً: صدای مامان، صدای مامان‌بزرگ</string>
+    <string name="voice_role_label">نسبت</string>
+    <string name="role_mother">مادر</string>
+    <string name="role_grandmother">مادربزرگ</string>
+    <string name="role_father">پدر</string>
+    <string name="role_other">سایر</string>
+    <string name="btn_save_voice">ذخیره صدا</string>
+    <string name="btn_cancel">انصراف</string>
+    <string name="recording_permission_needed">برای ضبط مستقیم صدا، اجازه دسترسی به میکروفون لازم است.</string>
+    <string name="recording_permission_btn">دادن اجازه میکروفون</string>
+    <string name="recording_in_progress">در حال ضبط صدای گرم شما...</string>
+    <string name="cloning_in_progress">در حال شبیه‌سازی و ذخیره پروفایل صدا...</string>
+    <string name="voice_saved_success">پروفایل صدا با موفقیت ذخیره شد</string>
+    <string name="voice_source_mic">ضبط‌شده</string>
+    <string name="voice_source_upload">آپلودشده</string>
+    <string name="voice_source_preset">پیش‌فرض</string>
+    <string name="voice_active_badge">انتخاب‌شده</string>
+
+    <!-- Library Screen -->
+    <string name="library_title">کتابخانه لالایی‌ها</string>
+    <string name="library_subtitle">لالایی‌های ماندگار ایرانی یا شعر دلخواه خودتان را انتخاب کنید</string>
+    <string name="btn_add_lullaby">افزودن لالایی دلخواه</string>
+    <string name="dialog_add_lullaby_title">لالایی دلخواه جدید</string>
+    <string name="lullaby_title_label">نام لالایی</string>
+    <string name="lullaby_title_placeholder">مثلاً: لالا لالا گل یاس</string>
+    <string name="lullaby_lyrics_label">متن کامل لالایی</string>
+    <string name="lullaby_lyrics_placeholder">شعر لالایی را اینجا بنویسید...</string>
+    <string name="btn_save_lullaby">ذخیره لالایی</string>
+    <string name="lullaby_custom_badge">دلخواه شما</string>
+    <string name="lullaby_traditional_badge">سنتی ایرانی</string>
+    <string name="btn_use_in_player">پخش با این لالایی</string>
+    <string name="lullaby_saved_success">لالایی جدید به کتابخانه اضافه شد</string>
+    <string name="search_lullaby_placeholder">جست‌وجوی لالایی...</string>
+    <string name="confirm_delete_title">حذف شود؟</string>
+    <string name="confirm_delete_btn">حذف</string>
+</resources>
